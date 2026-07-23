@@ -1,4 +1,5 @@
 import json
+import os
 from enum import Enum
 
 import pandas as pd
@@ -33,6 +34,10 @@ class RecommendationType(str, Enum):
 # Initialize FastMCP server
 yfinance_server = FastMCP(
     "yfinance",
+    host="0.0.0.0",
+    port=int(os.getenv("PORT", "8000")),
+    stateless_http=True,
+    json_response=True,
     instructions="""
 # Yahoo Finance MCP Server
 
@@ -412,9 +417,13 @@ async def get_recommendations(ticker: str, recommendation_type: str, months_back
 
 
 def main() -> None:
-    # Initialize and run the server
-    print("Starting Yahoo Finance MCP server...")
-    yfinance_server.run(transport="stdio")
+    """Run locally with stdio, or as a remote MCP endpoint for ChatGPT."""
+    transport = os.getenv("MCP_TRANSPORT", "streamable-http")
+    if transport == "stdio":
+        yfinance_server.run(transport="stdio")
+        return
+
+    yfinance_server.run(transport="streamable-http")
 
 
 if __name__ == "__main__":
